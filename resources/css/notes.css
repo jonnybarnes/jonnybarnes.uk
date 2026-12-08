@@ -46,3 +46,38 @@
     border-top-right-radius: var(--border-radius);
   }
 }
+
+@layer components {
+  .webmentions-author-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1ex;
+    list-style: none;
+    margin: 1ex 0 0;
+    padding: 0;
+  }
+
+  .webmention-avatar {
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--clr-border);
+  }
+
+  .mini-h-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5ex;
+    vertical-align: middle;
+
+    .u-photo {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--clr-border);
+    }
+  }
+}

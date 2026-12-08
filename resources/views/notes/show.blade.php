@@ -37,31 +37,37 @@
     return ($webmention->type === 'like-of');
 })->count() > 0)
     <h1 class="notes-subtitle">Likes</h1>
-    <div class="webmentions-author-list">
+    <ul class="webmentions-author-list">
         @foreach($note->webmentions->filter(function ($webmention) {
             return ($webmention->type === 'like-of');
         }) as $like)
             @php($likeAuthor = $like['author']['properties'] ?? [])
-            <a href="{{ is_string($likeAuthor['url'][0] ?? null) ? $likeAuthor['url'][0] : $like['source'] }}">
-                <img src="{{ $likeAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="profile picture of {{ $likeAuthor['name'][0] ?? $likeAuthor['nickname'][0] ?? 'unknown' }}" class="like-photo">
-            </a>
+            @php($likeAuthorName = $likeAuthor['name'][0] ?? $likeAuthor['nickname'][0] ?? 'unknown')
+            <li>
+                <a href="{{ is_string($likeAuthor['url'][0] ?? null) ? $likeAuthor['url'][0] : $like['source'] }}" title="{{ $likeAuthorName }}">
+                    <img src="{{ $likeAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="profile picture of {{ $likeAuthorName }}" class="webmention-avatar" loading="lazy">
+                </a>
+            </li>
         @endforeach
-    </div>
+    </ul>
 @endif
 @if($note->webmentions->filter(function ($webmention) {
     return ($webmention->type === 'repost-of');
 })->count() > 0)
     <h1 class="notes-subtitle">Reposts</h1>
-    <div class="webmentions-author-list">
+    <ul class="webmentions-author-list">
         @foreach($note->webmentions->filter(function ($webmention) {
             return ($webmention->type == 'repost-of');
         }) as $repost)
-            <a href="{{ $repost['source'] }}">
-                @php($repostAuthor = $repost['author']['properties'] ?? [])
-                <img src="{{ $repostAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="{{ $repostAuthor['name'][0] ?? $repostAuthor['nickname'][0] ?? 'unknown' }} reposted this at {{ $repost['published'] }}">
-            </a>
+            @php($repostAuthor = $repost['author']['properties'] ?? [])
+            @php($repostAuthorName = $repostAuthor['name'][0] ?? $repostAuthor['nickname'][0] ?? 'unknown')
+            <li>
+                <a href="{{ $repost['source'] }}" title="{{ $repostAuthorName }}">
+                    <img src="{{ $repostAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="{{ $repostAuthorName }} reposted this at {{ $repost['published'] }}" class="webmention-avatar" loading="lazy">
+                </a>
+            </li>
         @endforeach
-    </div>
+    </ul>
 @endif
 @stop
 
