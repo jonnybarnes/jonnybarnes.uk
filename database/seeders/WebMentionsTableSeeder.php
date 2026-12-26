@@ -31,6 +31,24 @@ class WebMentionsTableSeeder extends Seeder
             'type' => 'like-of',
             'mf2' => '{"rels": [], "items": [{"type": ["h-entry"], "properties": {"url": ["https://tantek.com/likes/1"], "name": ["KUTGW"], "author": [{"type": ["h-card"], "value": "Tantek Celik", "properties": {"url": ["https://tantek.com/"], "name": ["Tantek Celik"], "photo": ["https://tantek.com/photo.jpg"]}}], "content": [{"html": "kutgw", "value": "kutgw"}], "published": ["'.date(DATE_W3C).'"], "u-like-of": ["'.config('app.url').'/notes/G"]}}]}',
         ]);
+        // WebMention like Aaron, so note G shows more than one like
+        WebMention::create([
+            'source' => 'https://aaronparecki.com/likes/1',
+            'target' => config('app.url').'/notes/G',
+            'commentable_id' => '16',
+            'commentable_type' => 'App\Models\Note',
+            'type' => 'like-of',
+            'mf2' => '{"rels": [], "items": [{"type": ["h-entry"], "properties": {"url": ["https://aaronparecki.com/likes/1"], "author": [{"type": ["h-card"], "value": "Aaron Parecki", "properties": {"url": ["https://aaronparecki.com/"], "name": ["Aaron Parecki"], "photo": ["https://aaronparecki.com/images/profile.jpg"]}}], "published": ["'.date(DATE_W3C).'"], "like-of": ["'.config('app.url').'/notes/G"]}}]}',
+        ]);
+        // WebMention reply Aaron on note G
+        WebMention::create([
+            'source' => 'https://aaronparecki.com/replies/1',
+            'target' => config('app.url').'/notes/G',
+            'commentable_id' => '16',
+            'commentable_type' => 'App\Models\Note',
+            'type' => 'in-reply-to',
+            'mf2' => '{"rels": [], "items": [{"type": ["h-entry"], "properties": {"url": ["https://aaronparecki.com/replies/1"], "author": [{"type": ["h-card"], "value": "Aaron Parecki", "properties": {"url": ["https://aaronparecki.com/"], "name": ["Aaron Parecki"], "photo": ["https://aaronparecki.com/images/profile.jpg"]}}], "content": [{"html": "Nice snippet!", "value": "Nice snippet!"}], "published": ["'.date(DATE_W3C).'"], "in-reply-to": ["'.config('app.url').'/notes/G"]}}]}',
+        ]);
         // WebMention repost Barry
         WebMention::create([
             'source' => 'https://barryfrost.com/reposts/1',
