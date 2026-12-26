@@ -5,122 +5,109 @@ declare(strict_types=1);
 namespace Tests\Unit\Jobs;
 
 use App\Jobs\SaveProfileImage;
+use App\Models\WebMention;
+use App\Services\WebMention\Avatar;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class SaveProfileImageJobTest extends TestCase
 {
+    private const string ALICE = 'https://proxy.example.org/cache/alice.png';
+
+    private const string BOB = 'https://proxy.example.org/cache/bob.png';
+
     protected function tearDown(): void
     {
-        if (file_exists(public_path().'/assets/profile-images/example.org/image')) {
-            unlink(public_path().'/assets/profile-images/example.org/image');
-            rmdir(public_path().'/assets/profile-images/example.org');
+        foreach ([self::ALICE, self::BOB] as $photo) {
+            $path = (new Avatar($photo))->path();
+            if (file_exists($path)) {
+                unlink($path);
+            }
         }
         parent::tearDown();
     }
 
+    private function author(mixed $photo, string $url = 'https://social.example.com/@someone'): array
+    {
+        return ['type' => ['h-card'], 'properties' => ['photo' => [$photo], 'url' => [$url]]];
+    }
+
+    private function displayedPhoto(array $author): string
+    {
+        $webmention = new WebMention;
+        $webmention->author = $author;
+
+        return $webmention->author['properties']['photo'][0];
+    }
+
     #[Test]
-    public function nothing_is_saved_when_there_is_no_author(): void
+    public function nothing_is_saved_when_there_is_no_author_or_photo(): void
     {
         Http::fake();
-        $job = new SaveProfileImage(null);
-        $job->handle();
+        (new SaveProfileImage(null))->handle();
+        (new SaveProfileImage(['properties' => ['name' => ['Fred']]]))->handle();
 
         Http::assertNothingSent();
     }
 
     #[Test]
-    public function we_do_not_process_twitter_images(): void
+    public function twitter_images_are_linked_to_directly(): void
     {
-        $author = [
-            'properties' => [
-                'photo' => ['https://pbs.twimg.com/abc.jpg'],
-                'url' => ['https://twitter.com/profile'],
-            ],
-        ];
-        $job = new SaveProfileImage($author);
+        Http::fake();
+        $author = $this->author('http://pbs.twimg.com/abc.jpg');
+        (new SaveProfileImage($author))->handle();
 
-        $this->assertNull($job->handle());
+        Http::assertNothingSent();
+        $this->assertSame('https://pbs.twimg.com/abc.jpg', $this->displayedPhoto($author));
     }
 
     #[Test]
-    public function remote_author_images_are_saved_locally(): void
+    public function authors_sharing_a_server_each_get_their_own_photo(): void
     {
         Http::fake([
-            '*' => Http::response('fake jpeg image', 200, ['Content-Type' => 'image/jpeg']),
+            self::ALICE => Http::response('alice image'),
+            self::BOB => Http::response('bob image'),
         ]);
-        $author = [
-            'properties' => [
-                'photo' => ['https://example.org/profile.jpg'],
-                'url' => ['https://example.org'],
-            ],
-        ];
-        $job = new SaveProfileImage($author);
-        $job->handle();
-        $this->assertFileExists(public_path().'/assets/profile-images/example.org/image');
+        $alice = $this->author(self::ALICE, 'https://social.example.com/@alice');
+        $bob = $this->author(self::BOB, 'https://social.example.com/@bob');
+
+        (new SaveProfileImage($alice))->handle();
+        (new SaveProfileImage($bob))->handle();
+
+        $this->assertSame('alice image', file_get_contents(public_path().$this->displayedPhoto($alice)));
+        $this->assertSame('bob image', file_get_contents(public_path().$this->displayedPhoto($bob)));
     }
 
     #[Test]
-    public function local_default_author_image_is_used_as_fallback(): void
+    public function photo_objects_with_alt_text_are_saved(): void
     {
-        Http::fake([
-            '*' => Http::response('', 404),
-        ]);
-        $author = [
-            'properties' => [
-                'photo' => ['https://example.org/profile.jpg'],
-                'url' => ['https://example.org'],
-            ],
-        ];
-        $job = new SaveProfileImage($author);
-        $job->handle();
-        $this->assertFileEquals(
-            public_path().'/assets/profile-images/default-image',
-            public_path().'/assets/profile-images/example.org/image'
-        );
+        Http::fake(['*' => Http::response('alice image')]);
+        $author = $this->author(['value' => self::ALICE, 'alt' => '']);
+        (new SaveProfileImage($author))->handle();
+
+        $this->assertSame('alice image', file_get_contents(public_path().$this->displayedPhoto($author)));
     }
 
     #[Test]
-    public function we_get_url_from_photo_object_if_alt_text_is_provided(): void
+    public function default_image_is_shown_when_the_download_fails(): void
     {
-        Http::fake([
-            '*' => Http::response('fake jpeg image', 200, ['Content-Type' => 'image/jpeg']),
-        ]);
-        $author = [
-            'properties' => [
-                'photo' => [[
-                    'value' => 'https://example.org/profile.jpg',
-                    'alt' => null,
-                ]],
-                'url' => ['https://example.org'],
-            ],
-        ];
-        $job = new SaveProfileImage($author);
-        $job->handle();
-        $this->assertFileExists(public_path().'/assets/profile-images/example.org/image');
+        Http::fake(['*' => Http::response('', 404)]);
+        $author = $this->author(self::ALICE);
+        (new SaveProfileImage($author))->handle();
+
+        $this->assertFileDoesNotExist((new Avatar(self::ALICE))->path());
+        $this->assertSame(Avatar::DEFAULT_IMAGE, $this->displayedPhoto($author));
     }
 
     #[Test]
-    public function use_first_url_if_multiple_homepages_are_provided(): void
+    public function a_failed_download_keeps_the_existing_copy(): void
     {
-        Http::fake([
-            '*' => Http::response('fake jpeg image', 200, ['Content-Type' => 'image/jpeg']),
-        ]);
-        $author = [
-            'properties' => [
-                'photo' => [[
-                    'value' => 'https://example.org/profile.jpg',
-                    'alt' => null,
-                ]],
-                'url' => [[
-                    'https://example.org',
-                    'https://example.com',
-                ]],
-            ],
-        ];
-        $job = new SaveProfileImage($author);
-        $job->handle();
-        $this->assertFileExists(public_path().'/assets/profile-images/example.org/image');
+        Http::fake(['*' => Http::sequence()->push('alice image')->push('', 500)]);
+        $author = $this->author(self::ALICE);
+        (new SaveProfileImage($author))->handle();
+        (new SaveProfileImage($author))->handle();
+
+        $this->assertSame('alice image', file_get_contents((new Avatar(self::ALICE))->path()));
     }
 }

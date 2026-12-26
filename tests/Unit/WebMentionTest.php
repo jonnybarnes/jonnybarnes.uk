@@ -55,33 +55,6 @@ class WebMentionTest extends TestCase
     }
 
     #[Test]
-    public function create_photo_link_does_nothing_with_generic_url_and_no_locally_saved_image(): void
-    {
-        $webmention = new WebMention;
-        $homepage = 'https://example.org/profile.png';
-        $expected = 'https://example.org/profile.png';
-        $this->assertEquals($expected, $webmention->createPhotoLink($homepage));
-    }
-
-    #[Test]
-    public function create_photo_link_returns_locally_saved_image_url_if_it_exists(): void
-    {
-        $webmention = new WebMention;
-        $homepage = 'https://aaronparecki.com/profile.png';
-        $expected = '/assets/profile-images/aaronparecki.com/image';
-        $this->assertEquals($expected, $webmention->createPhotoLink($homepage));
-    }
-
-    #[Test]
-    public function create_photo_link_deals_with_special_case_of_direct_twitter_photo_links(): void
-    {
-        $webmention = new WebMention;
-        $twitterProfileImage = 'http://pbs.twimg.com/1234';
-        $expected = 'https://pbs.twimg.com/1234';
-        $this->assertEquals($expected, $webmention->createPhotoLink($twitterProfileImage));
-    }
-
-    #[Test]
     public function get_reply_attribute_defaults_to_null(): void
     {
         $webmention = new WebMention;
@@ -122,7 +95,7 @@ class WebMentionTest extends TestCase
     }
 
     #[Test]
-    public function author_attribute_converts_photo_object_to_a_link(): void
+    public function author_attribute_uses_default_image_when_photo_is_not_saved(): void
     {
         $webmention = new WebMention;
         $webmention->author = [
@@ -133,7 +106,7 @@ class WebMentionTest extends TestCase
             ],
         ];
 
-        $this->assertSame('https://example.com/photo.jpg', $webmention->author['properties']['photo'][0]);
+        $this->assertSame('/assets/profile-images/default-image', $webmention->author['properties']['photo'][0]);
     }
 
     #[Test]
