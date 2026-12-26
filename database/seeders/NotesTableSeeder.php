@@ -87,7 +87,7 @@ class NotesTableSeeder extends Seeder
             if (! mkdir($concurrentDirectory = public_path().'/assets/profile-images/aaronparecki.com', 0755) && ! is_dir($concurrentDirectory)) {
                 throw new \RuntimeException(sprintf('Directory "%s" was not created', $concurrentDirectory));
             }
-            copy(base_path().'/tests/aaron.png', public_path().'/assets/profile-images/aaronparecki.com/image');
+            copy(base_path().'/tests/aaron.png', public_path().'/assets/profile-images/aaronparecki.com/image.png');
         }
 
         $now = Carbon::now()->subDays(rand(3, 7));

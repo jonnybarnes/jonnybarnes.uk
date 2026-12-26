@@ -274,11 +274,6 @@ class Note extends Model
                 }
 
                 $contact = $this->contacts[$matches[1]]; // easier to read the following code
-                $host = parse_url($contact->homepage, PHP_URL_HOST);
-                $contact->photo = '/assets/profile-images/default-image';
-                if (file_exists(public_path().'/assets/profile-images/'.$host.'/image')) {
-                    $contact->photo = '/assets/profile-images/'.$host.'/image';
-                }
 
                 return trim(view('templates.mini-hcard', ['contact' => $contact])->render());
             },

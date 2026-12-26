@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Services\ImageExtension;
 use App\Services\WebMention\Avatar;
-use finfo;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\Client\ConnectionException;
@@ -48,7 +48,7 @@ class SaveProfileImage implements ShouldQueue
             return;
         }
 
-        $extension = $this->extensionFor($image);
+        $extension = ImageExtension::fromContent($image);
         if ($extension === null) {
             return;
         }
@@ -66,24 +66,5 @@ class SaveProfileImage implements ShouldQueue
         foreach (array_diff($avatar->savedPaths(), [$path]) as $oldPath) {
             unlink($oldPath);
         }
-    }
-
-    /**
-     * Get the extension from the content itself, as the response headers can be
-     * wrong and an error page can be sent with a 200 status.
-     *
-     * SVGs are left out on purpose, they can contain scripts.
-     */
-    private function extensionFor(string $content): ?string
-    {
-        return match ((new finfo(FILEINFO_MIME_TYPE))->buffer($content)) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/avif' => 'avif',
-            'image/jxl' => 'jxl',
-            default => null,
-        };
     }
 }

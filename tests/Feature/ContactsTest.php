@@ -33,7 +33,7 @@ class ContactsTest extends TestCase
             'nick' => 'tantek',
         ]);
         $response = $this->get('/contacts/tantek');
-        $response->assertViewHas('image', '/assets/profile-images/default-image');
+        $response->assertViewHas('image', '/assets/img/default-avatar.jpg');
     }
 
     /**
@@ -47,7 +47,7 @@ class ContactsTest extends TestCase
             'homepage' => 'https://aaronparecki.com',
         ]);
         $response = $this->get('/contacts/aaron');
-        $response->assertViewHas('image', '/assets/profile-images/aaronparecki.com/image');
+        $response->assertViewHas('image', '/assets/profile-images/aaronparecki.com/image.png');
     }
 
     #[Test]

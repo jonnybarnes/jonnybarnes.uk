@@ -106,7 +106,7 @@ class WebMentionTest extends TestCase
             ],
         ];
 
-        $this->assertSame('/assets/profile-images/default-image', $webmention->author['properties']['photo'][0]);
+        $this->assertSame('/assets/img/default-avatar.jpg', $webmention->author['properties']['photo'][0]);
     }
 
     #[Test]

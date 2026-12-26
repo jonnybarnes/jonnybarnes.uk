@@ -158,7 +158,7 @@ class NotesControllerTest extends TestCase
         $this->get($note->uri)
             ->assertOk()
             ->assertSee('Unknown author')
-            ->assertSee('/assets/profile-images/default-image');
+            ->assertSee('/assets/img/default-avatar.jpg');
         Http::assertNothingSent();
     }
 

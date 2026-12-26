@@ -18,8 +18,8 @@ class ContactsTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (file_exists(public_path().'/assets/profile-images/tantek.com/image')) {
-            unlink(public_path().'/assets/profile-images/tantek.com/image');
+        if (file_exists(public_path().'/assets/profile-images/tantek.com/image.png')) {
+            unlink(public_path().'/assets/profile-images/tantek.com/image.png');
             rmdir(public_path().'/assets/profile-images/tantek.com');
         }
         parent::tearDown();
@@ -108,7 +108,7 @@ class ContactsTest extends TestCase
         ]);
         $this->assertFileEquals(
             __DIR__.'/../../aaron.png',
-            public_path().'/assets/profile-images/tantek.com/image'
+            public_path().'/assets/profile-images/tantek.com/image.png'
         );
     }
 
@@ -153,7 +153,7 @@ class ContactsTest extends TestCase
 
         $this->assertFileEquals(
             __DIR__.'/../../aaron.png',
-            public_path().'/assets/profile-images/tantek.com/image'
+            public_path().'/assets/profile-images/tantek.com/image.png'
         );
     }
 
@@ -204,5 +204,42 @@ class ContactsTest extends TestCase
         $response = $this->actingAs($user)->get('/admin/contacts/'.$contact->id.'/getavatar');
 
         $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
+    }
+
+    #[Test]
+    public function uploaded_avatar_must_be_an_image(): void
+    {
+        $user = User::factory()->make();
+        $contact = Contact::factory()->create();
+
+        $response = $this->actingAs($user)->post('/admin/contacts/'.$contact->id, [
+            '_method' => 'PUT',
+            'name' => 'Tantek Celik',
+            'nick' => 'tantek',
+            'homepage' => 'https://tantek.com',
+            'avatar' => UploadedFile::fake()->createWithContent('tantek.png', '<html>Not an image</html>'),
+        ]);
+
+        $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
+        $response->assertSessionHas('error');
+        $this->assertDirectoryDoesNotExist(public_path('/assets/profile-images/tantek.com'));
+    }
+
+    #[Test]
+    public function remote_avatar_must_be_an_image(): void
+    {
+        Http::fake([
+            '*' => Http::sequence()
+                ->push('<div class="h-card"><img class="u-photo" alt="" src="https://tantek.com/tantek.png"></div>')
+                ->push('<html>Not an image</html>'),
+        ]);
+        $user = User::factory()->make();
+        $contact = Contact::factory()->create(['homepage' => 'https://tantek.com']);
+
+        $response = $this->actingAs($user)->get('/admin/contacts/'.$contact->id.'/getavatar');
+
+        $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
+        $response->assertSessionHas('error');
+        $this->assertDirectoryDoesNotExist(public_path('/assets/profile-images/tantek.com'));
     }
 }
