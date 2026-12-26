@@ -14,7 +14,7 @@ namespace App\Services\WebMention;
  */
 class Avatar
 {
-    public const string DEFAULT_IMAGE = '/assets/profile-images/default-image';
+    public const string DEFAULT_IMAGE = '/assets/img/default-avatar.jpg';
 
     private const string DIRECTORY = '/assets/profile-images/webmentions';
 

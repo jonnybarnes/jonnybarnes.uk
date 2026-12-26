@@ -31,7 +31,7 @@ class ContactsTableSeeder extends Seeder
         }
         $fs->copy(
             base_path('tests/aaron.png'),
-            public_path('assets/profile-images/aaronparecki.com/image')
+            public_path('assets/profile-images/aaronparecki.com/image.png')
         );
     }
 }

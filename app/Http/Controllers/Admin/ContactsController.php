@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
-use Illuminate\Filesystem\Filesystem;
+use App\Services\ContactAvatar;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -75,13 +75,11 @@ class ContactsController extends Controller
         $contact->save();
 
         if (request()->hasFile('avatar') && (request()->input('homepage') != '')) {
-            $dir = parse_url(request()->input('homepage'), PHP_URL_HOST);
-            $destination = public_path().'/assets/profile-images/'.$dir;
-            $filesystem = new Filesystem;
-            if ($filesystem->isDirectory($destination) === false) {
-                $filesystem->makeDirectory($destination);
+            $avatar = new ContactAvatar($contact->homepage);
+            if (! $avatar->save(request()->file('avatar')->getContent())) {
+                return redirect('/admin/contacts/'.$contactId.'/edit')
+                    ->with('error', 'The avatar isn’t an accepted image type');
             }
-            request()->file('avatar')->move($destination, 'image');
         }
 
         return redirect('/admin/contacts');
@@ -135,16 +133,12 @@ class ContactsController extends Controller
                 }
             }
             if ($avatar !== null) {
-                $directory = public_path().'/assets/profile-images/'.parse_url($contact->homepage, PHP_URL_HOST);
-                $filesystem = new Filesystem;
-                if ($filesystem->isDirectory($directory) === false) {
-                    $filesystem->makeDirectory($directory);
+                if (! (new ContactAvatar($contact->homepage))->save($avatar->body())) {
+                    return redirect('/admin/contacts/'.$contactId.'/edit')
+                        ->with('error', 'The avatar isn’t an accepted image type');
                 }
-                $filesystem->put($directory.'/image', $avatar->body());
 
-                return view('admin.contacts.getavatarsuccess', [
-                    'homepage' => parse_url($contact->homepage, PHP_URL_HOST),
-                ]);
+                return view('admin.contacts.getavatarsuccess', ['image' => $contact->photo]);
             }
         }
 

@@ -4,6 +4,9 @@
 
 @section('content')
     <h1>Edit Contact</h1>
+    @if(session('error'))
+        <p>{{ session('error') }}</p>
+    @endif
     <form action="/admin/contacts/{{ $contact->id }}" method="post" enctype="multipart/form-data" accept-charset="utf-8" class="admin-form form">
         {{ csrf_field() }}
         {{ method_field('PUT') }}
@@ -37,7 +40,7 @@
     </form>
     <p>
         Instead of uploading an image, you can
-        <a href="/admin/contacts/edit/{{ $contact->id }}/getavatar">
+        <a href="/admin/contacts/{{ $contact->id }}/getavatar">
             grab from their homepage
         </a>?
     </p>

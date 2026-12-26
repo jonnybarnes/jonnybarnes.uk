@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\ContactAvatar;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,17 +19,8 @@ class Contact extends Model
 
     protected function photo(): Attribute
     {
-        $photo = '/assets/profile-images/default-image';
-
-        if (array_key_exists('homepage', $this->attributes) && ! empty($this->attributes['homepage'])) {
-            $host = parse_url($this->attributes['homepage'], PHP_URL_HOST);
-            if (file_exists(public_path().'/assets/profile-images/'.$host.'/image')) {
-                $photo = '/assets/profile-images/'.$host.'/image';
-            }
-        }
-
         return Attribute::make(
-            get: fn () => $photo,
+            get: fn () => (new ContactAvatar($this->attributes['homepage'] ?? null))->link(),
         );
     }
 }

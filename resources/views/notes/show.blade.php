@@ -46,7 +46,7 @@
             @php($likeAuthorName = $likeAuthor['name'][0] ?? $likeAuthor['nickname'][0] ?? 'unknown')
             <li>
                 <a href="{{ is_string($likeAuthor['url'][0] ?? null) ? $likeAuthor['url'][0] : $like['source'] }}" title="{{ $likeAuthorName }}">
-                    <img src="{{ $likeAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="profile picture of {{ $likeAuthorName }}" class="webmention-avatar" loading="lazy">
+                    <img src="{{ $likeAuthor['photo'][0] ?? '/assets/img/default-avatar.jpg' }}" alt="profile picture of {{ $likeAuthorName }}" class="webmention-avatar" loading="lazy">
                 </a>
             </li>
         @endforeach
@@ -64,7 +64,7 @@
             @php($repostAuthorName = $repostAuthor['name'][0] ?? $repostAuthor['nickname'][0] ?? 'unknown')
             <li>
                 <a href="{{ $repost['source'] }}" title="{{ $repostAuthorName }}">
-                    <img src="{{ $repostAuthor['photo'][0] ?? '/assets/profile-images/default-image' }}" alt="{{ $repostAuthorName }} reposted this at {{ $repost['published'] }}" class="webmention-avatar" loading="lazy">
+                    <img src="{{ $repostAuthor['photo'][0] ?? '/assets/img/default-avatar.jpg' }}" alt="{{ $repostAuthorName }} reposted this at {{ $repost['published'] }}" class="webmention-avatar" loading="lazy">
                 </a>
             </li>
         @endforeach

@@ -45,7 +45,7 @@ class NotesTest extends TestCase
         $expected = '<p>Hi <span class="u-category h-card mini-h-card">
     <a class="u-url p-name" href="http://tantek.com">Tantek Çelik</a>
     <span class="hovercard">
-        <img class="u-photo" alt="" src="/assets/profile-images/default-image">
+        <img class="u-photo" alt="" src="/assets/img/default-avatar.jpg">
                             <a class="u-url" href="https://twitter.com/t">
                 <img class="social-icon" src="/assets/img/social-icons/twitter.svg" alt=""> t
             </a>
@@ -79,8 +79,8 @@ class NotesTest extends TestCase
         ]);
         $fileSystem = new Filesystem;
         $fileSystem->ensureDirectoryExists(public_path('/assets/profile-images/aaronparecki.com'));
-        if (! $fileSystem->exists(public_path('/assets/profile-images/aaronparecki.com/image'))) {
-            $fileSystem->copy('./tests/aaron.png', public_path('/assets/profile-images/aaronparecki.com/image'));
+        if (! $fileSystem->exists(public_path('/assets/profile-images/aaronparecki.com/image.png'))) {
+            $fileSystem->copy('./tests/aaron.png', public_path('/assets/profile-images/aaronparecki.com/image.png'));
         }
         $note = Note::factory()->create([
             'note' => 'Hi @aaron',
@@ -90,7 +90,7 @@ class NotesTest extends TestCase
         $expected = '<p>Hi <span class="u-category h-card mini-h-card">
     <a class="u-url p-name" href="https://aaronparecki.com">Aaron Parecki</a>
     <span class="hovercard">
-        <img class="u-photo" alt="" src="/assets/profile-images/aaronparecki.com/image">
+        <img class="u-photo" alt="" src="/assets/profile-images/aaronparecki.com/image.png">
                     <a class="u-url" href="https://www.facebook.com/123456">
                 <img class="social-icon" src="/assets/img/social-icons/facebook.svg" alt=""> Facebook
             </a>
