@@ -31,15 +31,6 @@ class Avatar
         $this->url = is_string($photo) && preg_match('#^https?://#i', $photo) === 1 ? $photo : null;
     }
 
-    /**
-     * Twitter images are linked to directly, everything else is saved locally.
-     */
-    public function shouldBeSaved(): bool
-    {
-        return $this->url !== null
-            && ! in_array(parse_url($this->url, PHP_URL_HOST), ['pbs.twimg.com', 'twitter.com'], true);
-    }
-
     public function isSaved(): bool
     {
         return $this->url !== null && is_file($this->path());
@@ -58,11 +49,6 @@ class Avatar
      */
     public function link(): string
     {
-        if ($this->url !== null && parse_url($this->url, PHP_URL_HOST) === 'pbs.twimg.com') {
-            // make sure we use HTTPS, we know twitter supports it
-            return str_replace('http://', 'https://', normalize_url($this->url));
-        }
-
         return $this->isSaved() ? $this->localLink() : self::DEFAULT_IMAGE;
     }
 

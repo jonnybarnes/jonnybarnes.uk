@@ -37,7 +37,7 @@ class SaveWebMentionAvatars extends Command
             $author = json_decode($webmention->getRawOriginal('author'), true);
             $avatar = new Avatar($author['properties']['photo'][0] ?? null);
 
-            if (! $avatar->shouldBeSaved() || $avatar->isSaved() || isset($queued[$avatar->url])) {
+            if ($avatar->url === null || $avatar->isSaved() || isset($queued[$avatar->url])) {
                 return;
             }
 

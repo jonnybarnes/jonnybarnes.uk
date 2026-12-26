@@ -52,17 +52,6 @@ class SaveProfileImageJobTest extends TestCase
     }
 
     #[Test]
-    public function twitter_images_are_linked_to_directly(): void
-    {
-        Http::fake();
-        $author = $this->author('http://pbs.twimg.com/abc.jpg');
-        (new SaveProfileImage($author))->handle();
-
-        Http::assertNothingSent();
-        $this->assertSame('https://pbs.twimg.com/abc.jpg', $this->displayedPhoto($author));
-    }
-
-    #[Test]
     public function authors_sharing_a_server_each_get_their_own_photo(): void
     {
         Http::fake([

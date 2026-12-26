@@ -37,7 +37,6 @@ class SaveWebMentionAvatarsTest extends TestCase
             'https://proxy.example.org/cache/missing.png',
             'https://proxy.example.org/cache/missing.png',
             self::SAVED,
-            'https://pbs.twimg.com/abc.jpg',
         ];
         foreach ($photos as $photo) {
             WebMention::factory()->create(['author' => ['type' => ['h-card'], 'properties' => ['photo' => [$photo]]]]);

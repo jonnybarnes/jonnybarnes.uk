@@ -36,7 +36,7 @@ class SaveProfileImage implements ShouldQueue
     {
         $avatar = new Avatar(Arr::get($this->author ?? [], 'properties.photo.0'));
 
-        if (! $avatar->shouldBeSaved()) {
+        if ($avatar->url === null) {
             return;
         }
 
