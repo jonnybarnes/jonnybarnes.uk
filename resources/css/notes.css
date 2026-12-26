@@ -45,16 +45,48 @@
     border-top-left-radius: var(--border-radius);
     border-top-right-radius: var(--border-radius);
   }
-}
 
-@layer components {
+  /* Lines up with the text inside .note, which has 2ex padding and a 1px border */
+  .webmentions {
+    margin-inline: calc(2ex + 1px);
+
+    .u-comment {
+      margin-block-start: 2ex;
+    }
+  }
+
+  /* A pile of overlapping avatars, hovering one slides the rest along to reveal it */
   .webmentions-author-list {
+    --overlap: 1rem;
+    --reveal: 1.25rem;
+
     display: flex;
     flex-wrap: wrap;
-    gap: 1ex;
+    row-gap: 1ex;
     list-style: none;
     margin: 1ex 0 0;
-    padding: 0;
+
+    /* Start padding offsets the overlap on each row, end padding is room to slide into */
+    padding: 0 var(--reveal) 0 var(--overlap);
+
+    li {
+      margin-inline-start: calc(var(--overlap) * -1);
+      transition: translate .3s;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    li:hover ~ li,
+    li:has(:focus-visible) ~ li {
+      translate: var(--reveal);
+    }
+
+    a {
+      display: block;
+      border-radius: 50%;
+    }
   }
 
   .webmention-avatar {
@@ -63,21 +95,29 @@
     height: 3rem;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--clr-border);
+    border: 3px solid var(--clr-border);
   }
 
-  .mini-h-card {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5ex;
-    vertical-align: middle;
-
+  /* Kept inline, not flex, so the name shares a baseline with "said at…" */
+  .u-comment .mini-h-card {
     .u-photo {
+      display: inline-block;
       width: 2rem;
       height: 2rem;
+      margin-inline-end: 0.5ex;
       border-radius: 50%;
       object-fit: cover;
       border: 1px solid var(--clr-border);
+      vertical-align: middle;
+    }
+  }
+
+  /* Only underline the name, not the gap beside the photo */
+  .u-comment a.mini-h-card {
+    text-decoration: none;
+
+    .fn {
+      text-decoration: underline;
     }
   }
 }

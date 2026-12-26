@@ -4,6 +4,7 @@
 
 @section('content')
 @include('templates.note', ['note' => $note])
+<div class="webmentions">
 @foreach($note->webmentions->filter(function ($webmention) {
     return ($webmention->type == 'in-reply-to');
 }) as $reply)
@@ -69,6 +70,7 @@
         @endforeach
     </ul>
 @endif
+</div>
 @stop
 
 @section('scripts')
