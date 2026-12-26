@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\WebMention\Avatar;
 use App\Traits\FilterHtml;
 use Exception;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -12,7 +13,6 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Filesystem\Filesystem;
 
 #[Table('webmentions')]
 #[Guarded(['id'])]
@@ -28,8 +28,8 @@ class WebMention extends Model
 
     /**
      * The author's h-card, as resolved by `Authorship::resolve()` when the
-     * webmention was saved. The photo is swapped for our local copy if we
-     * have one.
+     * webmention was saved. The photo is swapped for our local copy, or the
+     * default image if we don't have one.
      */
     protected function author(): Attribute
     {
@@ -46,7 +46,7 @@ class WebMention extends Model
                 }
 
                 if (isset($hCard['properties']['photo'][0])) {
-                    $hCard['properties']['photo'][0] = $this->createPhotoLink($hCard['properties']['photo'][0]);
+                    $hCard['properties']['photo'][0] = (new Avatar($hCard['properties']['photo'][0]))->link();
                 }
 
                 return $hCard;
@@ -98,34 +98,5 @@ class WebMention extends Model
                 return null;
             }
         );
-    }
-
-    /**
-     * Create the photo link.
-     */
-    public function createPhotoLink(string|array $url): string
-    {
-        if (is_array($url)) {
-            if (! array_key_exists('value', $url)) {
-                return '';
-            }
-
-            $url = $url['value'];
-        }
-
-        $url = normalize_url($url);
-        $host = parse_url($url, PHP_URL_HOST);
-
-        if ($host === 'pbs.twimg.com') {
-            // make sure we use HTTPS, we know twitter supports it
-            return str_replace('http://', 'https://', $url);
-        }
-
-        $filesystem = new Filesystem;
-        if ($filesystem->exists(public_path().'/assets/profile-images/'.$host.'/image')) {
-            return '/assets/profile-images/'.$host.'/image';
-        }
-
-        return $url;
     }
 }
