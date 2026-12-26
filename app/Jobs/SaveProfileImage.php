@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Services\WebMention\Avatar;
+use finfo;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\Client\ConnectionException;
@@ -47,7 +48,7 @@ class SaveProfileImage implements ShouldQueue
             return;
         }
 
-        if ($image === '') {
+        if (! $this->isImage($image)) {
             return;
         }
 
@@ -57,5 +58,18 @@ class SaveProfileImage implements ShouldQueue
             throw new \RuntimeException(sprintf('Directory "%s" was not created', $dir));
         }
         file_put_contents($path, $image);
+    }
+
+    /**
+     * Check the content itself, as an error page can be sent with a 200 status.
+     *
+     * SVGs don't count, the saved files have no extension so are served without
+     * the content type browsers need to display one.
+     */
+    private function isImage(string $content): bool
+    {
+        $type = (string) (new finfo(FILEINFO_MIME_TYPE))->buffer($content);
+
+        return str_starts_with($type, 'image/') && $type !== 'image/svg+xml';
     }
 }

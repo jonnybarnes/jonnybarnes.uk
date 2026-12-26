@@ -8,6 +8,7 @@ use App\Jobs\SaveProfileImage;
 use App\Models\WebMention;
 use App\Services\WebMention\Avatar;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -16,6 +17,11 @@ class SaveProfileImageJobTest extends TestCase
     private const string ALICE = 'https://proxy.example.org/cache/alice.png';
 
     private const string BOB = 'https://proxy.example.org/cache/bob.png';
+
+    // Just enough of a GIF to be recognised as one
+    private const string ALICE_IMAGE = "GIF89a\x01\x00\x01\x00alice";
+
+    private const string BOB_IMAGE = "GIF89a\x01\x00\x01\x00bob";
 
     protected function tearDown(): void
     {
@@ -55,8 +61,8 @@ class SaveProfileImageJobTest extends TestCase
     public function authors_sharing_a_server_each_get_their_own_photo(): void
     {
         Http::fake([
-            self::ALICE => Http::response('alice image'),
-            self::BOB => Http::response('bob image'),
+            self::ALICE => Http::response(self::ALICE_IMAGE),
+            self::BOB => Http::response(self::BOB_IMAGE),
         ]);
         $alice = $this->author(self::ALICE, 'https://social.example.com/@alice');
         $bob = $this->author(self::BOB, 'https://social.example.com/@bob');
@@ -64,18 +70,18 @@ class SaveProfileImageJobTest extends TestCase
         (new SaveProfileImage($alice))->handle();
         (new SaveProfileImage($bob))->handle();
 
-        $this->assertSame('alice image', file_get_contents(public_path().$this->displayedPhoto($alice)));
-        $this->assertSame('bob image', file_get_contents(public_path().$this->displayedPhoto($bob)));
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents(public_path().$this->displayedPhoto($alice)));
+        $this->assertSame(self::BOB_IMAGE, file_get_contents(public_path().$this->displayedPhoto($bob)));
     }
 
     #[Test]
     public function photo_objects_with_alt_text_are_saved(): void
     {
-        Http::fake(['*' => Http::response('alice image')]);
+        Http::fake(['*' => Http::response(self::ALICE_IMAGE)]);
         $author = $this->author(['value' => self::ALICE, 'alt' => '']);
         (new SaveProfileImage($author))->handle();
 
-        $this->assertSame('alice image', file_get_contents(public_path().$this->displayedPhoto($author)));
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents(public_path().$this->displayedPhoto($author)));
     }
 
     #[Test]
@@ -92,11 +98,33 @@ class SaveProfileImageJobTest extends TestCase
     #[Test]
     public function a_failed_download_keeps_the_existing_copy(): void
     {
-        Http::fake(['*' => Http::sequence()->push('alice image')->push('', 500)]);
+        Http::fake(['*' => Http::sequence()->push(self::ALICE_IMAGE)->push('', 500)]);
         $author = $this->author(self::ALICE);
         (new SaveProfileImage($author))->handle();
         (new SaveProfileImage($author))->handle();
 
-        $this->assertSame('alice image', file_get_contents((new Avatar(self::ALICE))->path()));
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents((new Avatar(self::ALICE))->path()));
+    }
+
+    #[Test]
+    #[DataProvider('unusableContent')]
+    public function a_successful_response_without_a_usable_image_keeps_the_existing_copy(string $content): void
+    {
+        Http::fake(['*' => Http::sequence()->push(self::ALICE_IMAGE)->push($content)]);
+        $author = $this->author(self::ALICE);
+        (new SaveProfileImage($author))->handle();
+        (new SaveProfileImage($author))->handle();
+
+        Http::assertSentCount(2);
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents((new Avatar(self::ALICE))->path()));
+    }
+
+    public static function unusableContent(): array
+    {
+        return [
+            'html page' => ['<!DOCTYPE html><html><body>Not found</body></html>'],
+            'empty body' => [''],
+            'svg' => ['<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+        ];
     }
 }
