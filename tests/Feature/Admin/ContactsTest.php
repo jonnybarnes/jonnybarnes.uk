@@ -190,6 +190,7 @@ class ContactsTest extends TestCase
         $response = $this->actingAs($user)->get('/admin/contacts/'.$contact->id.'/getavatar');
 
         $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
+        $response->assertSessionHas('error', 'Unable to download avatar');
     }
 
     #[Test]
@@ -241,5 +242,37 @@ class ContactsTest extends TestCase
         $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
         $response->assertSessionHas('error');
         $this->assertDirectoryDoesNotExist(public_path('/assets/profile-images/tantek.com'));
+    }
+
+    #[Test]
+    public function remote_avatar_is_found_when_the_photo_has_no_alt(): void
+    {
+        Http::fake([
+            '*' => Http::sequence()
+                ->push('<div class="h-card"><img class="u-photo" src="/tantek.png"></div>')
+                ->push(file_get_contents(__DIR__.'/../../aaron.png')),
+        ]);
+        $user = User::factory()->make();
+        $contact = Contact::factory()->create(['homepage' => 'https://tantek.com']);
+
+        $this->actingAs($user)->get('/admin/contacts/'.$contact->id.'/getavatar')->assertOk();
+
+        $this->assertFileEquals(
+            __DIR__.'/../../aaron.png',
+            public_path().'/assets/profile-images/tantek.com/image.png'
+        );
+    }
+
+    #[Test]
+    public function getting_remote_avatar_says_when_there_is_no_photo(): void
+    {
+        Http::fake(['*' => Http::response('<div class="h-card">Tantek</div>')]);
+        $user = User::factory()->make();
+        $contact = Contact::factory()->create(['homepage' => 'https://tantek.com']);
+
+        $response = $this->actingAs($user)->get('/admin/contacts/'.$contact->id.'/getavatar');
+
+        $response->assertRedirect('/admin/contacts/'.$contact->id.'/edit');
+        $response->assertSessionHas('error', 'No photo found on the contact’s homepage');
     }
 }
