@@ -9,7 +9,8 @@ namespace App\Services\WebMention;
  *
  * Files are named by a hash of the photo's own URL. The host of either the
  * photo or the author's profile isn't enough, as many authors share a server
- * and photos are often served from a different host to the profile.
+ * and photos are often served from a different host to the profile. The
+ * extension is there so the web server sends the right content type.
  */
 class Avatar
 {
@@ -33,15 +34,26 @@ class Avatar
 
     public function isSaved(): bool
     {
-        return $this->url !== null && is_file($this->path());
+        return $this->savedPaths() !== [];
     }
 
     /**
-     * The absolute path of the local copy, whether or not it exists yet.
+     * The absolute path to save the photo at, given the extension for its type.
      */
-    public function path(): string
+    public function pathFor(string $extension): string
     {
-        return public_path().$this->localLink();
+        return public_path(self::DIRECTORY.'/'.$this->hash().'.'.$extension);
+    }
+
+    /**
+     * The absolute paths of any local copies. There should only be one, but we
+     * don't know its extension without looking.
+     *
+     * @return list<string>
+     */
+    public function savedPaths(): array
+    {
+        return $this->url === null ? [] : (glob($this->pathFor('*')) ?: []);
     }
 
     /**
@@ -49,11 +61,13 @@ class Avatar
      */
     public function link(): string
     {
-        return $this->isSaved() ? $this->localLink() : self::DEFAULT_IMAGE;
+        $path = $this->savedPaths()[0] ?? null;
+
+        return $path === null ? self::DEFAULT_IMAGE : self::DIRECTORY.'/'.basename($path);
     }
 
-    private function localLink(): string
+    private function hash(): string
     {
-        return self::DIRECTORY.'/'.hash('sha256', (string) $this->url);
+        return hash('sha256', (string) $this->url);
     }
 }

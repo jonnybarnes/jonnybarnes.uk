@@ -48,28 +48,42 @@ class SaveProfileImage implements ShouldQueue
             return;
         }
 
-        if (! $this->isImage($image)) {
+        $extension = $this->extensionFor($image);
+        if ($extension === null) {
             return;
         }
 
-        $path = $avatar->path();
+        $path = $avatar->pathFor($extension);
         $dir = dirname($path);
         if (! is_dir($dir) && ! mkdir($dir, 0755, true) && ! is_dir($dir)) {
             throw new \RuntimeException(sprintf('Directory "%s" was not created', $dir));
         }
-        file_put_contents($path, $image);
+        if (file_put_contents($path, $image) === false) {
+            throw new \RuntimeException(sprintf('Unable to write "%s"', $path));
+        }
+
+        // The photo may have changed type since we last saved it
+        foreach (array_diff($avatar->savedPaths(), [$path]) as $oldPath) {
+            unlink($oldPath);
+        }
     }
 
     /**
-     * Check the content itself, as an error page can be sent with a 200 status.
+     * Get the extension from the content itself, as the response headers can be
+     * wrong and an error page can be sent with a 200 status.
      *
-     * SVGs don't count, the saved files have no extension so are served without
-     * the content type browsers need to display one.
+     * SVGs are left out on purpose, they can contain scripts.
      */
-    private function isImage(string $content): bool
+    private function extensionFor(string $content): ?string
     {
-        $type = (string) (new finfo(FILEINFO_MIME_TYPE))->buffer($content);
-
-        return str_starts_with($type, 'image/') && $type !== 'image/svg+xml';
+        return match ((new finfo(FILEINFO_MIME_TYPE))->buffer($content)) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            'image/avif' => 'avif',
+            'image/jxl' => 'jxl',
+            default => null,
+        };
     }
 }

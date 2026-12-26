@@ -21,7 +21,7 @@ class SaveWebMentionAvatarsTest extends TestCase
 
     protected function tearDown(): void
     {
-        File::delete((new Avatar(self::SAVED))->path());
+        File::delete((new Avatar(self::SAVED))->savedPaths());
         parent::tearDown();
     }
 
@@ -29,9 +29,9 @@ class SaveWebMentionAvatarsTest extends TestCase
     public function it_queues_each_missing_avatar_once(): void
     {
         Queue::fake();
-        $saved = new Avatar(self::SAVED);
-        File::ensureDirectoryExists(dirname($saved->path()));
-        File::put($saved->path(), 'image');
+        $path = (new Avatar(self::SAVED))->pathFor('png');
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, 'image');
 
         $photos = [
             'https://proxy.example.org/cache/missing.png',

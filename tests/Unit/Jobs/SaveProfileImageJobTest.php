@@ -26,10 +26,7 @@ class SaveProfileImageJobTest extends TestCase
     protected function tearDown(): void
     {
         foreach ([self::ALICE, self::BOB] as $photo) {
-            $path = (new Avatar($photo))->path();
-            if (file_exists($path)) {
-                unlink($path);
-            }
+            array_map(unlink(...), (new Avatar($photo))->savedPaths());
         }
         parent::tearDown();
     }
@@ -91,7 +88,7 @@ class SaveProfileImageJobTest extends TestCase
         $author = $this->author(self::ALICE);
         (new SaveProfileImage($author))->handle();
 
-        $this->assertFileDoesNotExist((new Avatar(self::ALICE))->path());
+        $this->assertFalse((new Avatar(self::ALICE))->isSaved());
         $this->assertSame(Avatar::DEFAULT_IMAGE, $this->displayedPhoto($author));
     }
 
@@ -103,7 +100,7 @@ class SaveProfileImageJobTest extends TestCase
         (new SaveProfileImage($author))->handle();
         (new SaveProfileImage($author))->handle();
 
-        $this->assertSame(self::ALICE_IMAGE, file_get_contents((new Avatar(self::ALICE))->path()));
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents(public_path().$this->displayedPhoto($author)));
     }
 
     #[Test]
@@ -116,7 +113,7 @@ class SaveProfileImageJobTest extends TestCase
         (new SaveProfileImage($author))->handle();
 
         Http::assertSentCount(2);
-        $this->assertSame(self::ALICE_IMAGE, file_get_contents((new Avatar(self::ALICE))->path()));
+        $this->assertSame(self::ALICE_IMAGE, file_get_contents(public_path().$this->displayedPhoto($author)));
     }
 
     public static function unusableContent(): array
@@ -126,5 +123,44 @@ class SaveProfileImageJobTest extends TestCase
             'empty body' => [''],
             'svg' => ['<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>'],
         ];
+    }
+
+    #[Test]
+    #[DataProvider('imageTypes')]
+    public function photos_are_saved_unchanged_with_the_extension_for_their_type(string $content, string $extension): void
+    {
+        // The content decides, not the header
+        Http::fake(['*' => Http::response($content, 200, ['Content-Type' => 'text/plain'])]);
+        $author = $this->author(self::ALICE);
+        (new SaveProfileImage($author))->handle();
+
+        $photo = $this->displayedPhoto($author);
+        $this->assertStringEndsWith('.'.$extension, $photo);
+        $this->assertSame($content, file_get_contents(public_path().$photo));
+    }
+
+    public static function imageTypes(): array
+    {
+        return [
+            'jpeg' => ["\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00", 'jpg'],
+            'png' => ["\x89PNG\r\n\x1A\n\x00\x00\x00\x0DIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00", 'png'],
+            'gif' => [self::ALICE_IMAGE, 'gif'],
+            'webp' => ["RIFF\x1A\x00\x00\x00WEBPVP8L\x0D\x00\x00\x00\x2F\x00\x00\x00", 'webp'],
+            'avif' => ["\x00\x00\x00\x1Cftypavif\x00\x00\x00\x00avifmif1miaf", 'avif'],
+            'jpeg xl' => ["\x00\x00\x00\x0CJXL \x0D\x0A\x87\x0A\x00\x00\x00\x14ftypjxl \x00\x00\x00\x00jxl ", 'jxl'],
+            'bare jpeg xl' => ["\xFF\x0A\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00", 'jxl'],
+        ];
+    }
+
+    #[Test]
+    public function a_photo_that_changes_type_replaces_the_old_copy(): void
+    {
+        $png = self::imageTypes()['png'][0];
+        Http::fake(['*' => Http::sequence()->push(self::ALICE_IMAGE)->push($png)]);
+        $author = $this->author(self::ALICE);
+        (new SaveProfileImage($author))->handle();
+        (new SaveProfileImage($author))->handle();
+
+        $this->assertSame([(new Avatar(self::ALICE))->pathFor('png')], (new Avatar(self::ALICE))->savedPaths());
     }
 }
