@@ -108,38 +108,41 @@ class ContactsController extends Controller
     {
         // Initialising
         $avatarURL = null;
-        $avatar = null;
         $contact = Contact::findOrFail($contactId);
         if ($contact->homepage !== null && mb_strlen($contact->homepage) !== 0) {
             try {
                 $response = Http::throw()->get($contact->homepage);
             } catch (RequestException $e) {
                 return redirect('/admin/contacts/'.$contactId.'/edit')
-                    ->with('error', 'Bad resposne from contact’s homepage');
+                    ->with('error', 'Bad response from contact’s homepage');
             }
             $mf2 = \Mf2\parse($response->body(), $contact->homepage);
             foreach ($mf2['items'] as $microformat) {
                 if (Arr::get($microformat, 'type.0') === 'h-card') {
-                    $avatarURL = Arr::get($microformat, 'properties.photo.0.value');
+                    // Only an image with alt text is parsed to an array
+                    $photo = Arr::get($microformat, 'properties.photo.0');
+                    $avatarURL = is_array($photo) ? ($photo['value'] ?? null) : $photo;
                     break;
                 }
             }
-            if ($avatarURL !== null) {
-                try {
-                    $avatar = Http::throw()->get($avatarURL);
-                } catch (RequestException $e) {
-                    return redirect('/admin/contacts/'.$contactId.'/edit')
-                        ->with('error', 'Unable to download avatar');
-                }
+            if ($avatarURL === null) {
+                return redirect('/admin/contacts/'.$contactId.'/edit')
+                    ->with('error', 'No photo found on the contact’s homepage');
             }
-            if ($avatar !== null) {
-                if (! (new ContactAvatar($contact->homepage))->save($avatar->body())) {
-                    return redirect('/admin/contacts/'.$contactId.'/edit')
-                        ->with('error', 'The avatar isn’t an accepted image type');
-                }
 
-                return view('admin.contacts.getavatarsuccess', ['image' => $contact->photo]);
+            try {
+                $avatar = Http::throw()->get($avatarURL);
+            } catch (RequestException $e) {
+                return redirect('/admin/contacts/'.$contactId.'/edit')
+                    ->with('error', 'Unable to download avatar');
             }
+
+            if (! (new ContactAvatar($contact->homepage))->save($avatar->body())) {
+                return redirect('/admin/contacts/'.$contactId.'/edit')
+                    ->with('error', 'The avatar isn’t an accepted image type');
+            }
+
+            return view('admin.contacts.getavatarsuccess', ['image' => $contact->photo]);
         }
 
         return redirect('/admin/contacts/'.$contactId.'/edit');
