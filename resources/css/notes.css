@@ -23,6 +23,18 @@
       font-size: 85%;
     }
 
+    .webmention-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 2ex;
+
+      > div {
+        display: flex;
+        align-items: center;
+        gap: 0.5ex;
+      }
+    }
+
     .syndication-links {
       display: flex;
       flex-direction: row;
