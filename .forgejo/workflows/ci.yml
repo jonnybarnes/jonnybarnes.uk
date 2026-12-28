@@ -27,7 +27,7 @@ jobs:
       image: node:24-trixie
     services:
       pgsql:
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_DB: jbuk_dev_testing
           POSTGRES_USER: postgres
@@ -58,13 +58,6 @@ jobs:
             postgresql-client
           curl -fsSL -o /usr/local/bin/composer https://getcomposer.org/download/latest-2.x/composer.phar
           chmod +x /usr/local/bin/composer
-
-      - name: Cache Composer downloads
-        uses: https://data.forgejo.org/actions/cache@v4
-        with:
-          path: ~/.cache/composer
-          key: composer-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress
