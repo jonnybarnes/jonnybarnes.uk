@@ -30,7 +30,7 @@ Stop and tell the user if:
 
 If a `develop` to `main` PR is already open, use it instead of raising another. If the last release stopped partway (the PR is merged but `main` has no tag), carry on from step 5.
 
-Then run `./vendor/bin/sail test`, as forge has no CI. Stop if anything fails.
+Then run `./vendor/bin/sail test`. Stop if anything fails. CI on forge also runs the linters and tests on the release PR, which step 4 waits for.
 
 ## 2. Draft the release
 
@@ -47,11 +47,13 @@ Show the user the version, title, notes and included commits, and ask them to ap
 ## 4. Raise and merge the PR
 
 ```sh
-fj pr create --base main --head develop --body "<notes>" "[MTM] <title>"
-fj pr status <number>
-fj pr merge --method merge <number>
+fj pr create --base main --head develop --body="<notes>" "[MTM] <title>"
+fj pr status <number>                    # repeat until no check is pending
+fj pr merge --method merge <number>      # only once every check has passed
 ```
 
+- Write `--body="<notes>"` with the `=`. Without it, `fj` reads notes that start with `-` as an option and fails.
+- Wait for both CI checks, "ESLint and Stylelint" and "Pint and PHPUnit", to pass before merging. They usually take about two minutes. If one fails, or they're still pending after ten minutes, stop and report it.
 - End the PR body with the usual attribution line. Leave it out of the release notes.
 - Use `--method merge`, so `main` keeps its merge commit.
 - **Never pass `--delete` / `-d` to `fj pr merge`.** It would delete `develop`.
@@ -73,7 +75,7 @@ This creates the tag on `main` and the release together, as the web UI does:
 fj release create -R forge --create-tag=<version> --branch main --prerelease --body="<notes>" "<title>"
 ```
 
-Always give `--body` a value, or it opens an editor. Never move or reuse an existing tag. If the version is taken, stop and ask.
+Always give `--body=` a value, or it opens an editor. Never move or reuse an existing tag. If the version is taken, stop and ask.
 
 ## 6. Verify and sync
 
