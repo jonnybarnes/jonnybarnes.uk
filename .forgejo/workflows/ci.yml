@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  frontend:
+    name: ESLint and Stylelint
+    runs-on: docker
+    container:
+      image: node:24-trixie
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+  php:
+    name: Pint and PHPUnit
+    runs-on: docker
+    container:
+      image: node:24-trixie
+    services:
+      pgsql:
+        image: postgres:18
+        env:
+          POSTGRES_DB: jbuk_dev_testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: pgsql
+      DB_PORT: 5432
+      DB_DATABASE: jbuk_dev_testing
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+
+      # shivammathur/setup-php fails in this container, so install PHP directly
+      # psql is needed to load database/schema when migrating
+      - name: Install PHP and Composer
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          . /etc/os-release
+          curl -fsSL -o /usr/share/keyrings/sury-php.gpg https://packages.sury.org/php/apt.gpg
+          echo "deb [signed-by=/usr/share/keyrings/sury-php.gpg] https://packages.sury.org/php/ $VERSION_CODENAME main" > /etc/apt/sources.list.d/sury-php.list
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            php8.5-cli php8.5-curl php8.5-gd php8.5-imagick php8.5-intl php8.5-mbstring \
+            php8.5-pgsql php8.5-redis php8.5-xml php8.5-zip \
+            postgresql-client
+          curl -fsSL -o /usr/local/bin/composer https://getcomposer.org/download/latest-2.x/composer.phar
+          chmod +x /usr/local/bin/composer
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Check code style
+        run: vendor/bin/pint --test
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test

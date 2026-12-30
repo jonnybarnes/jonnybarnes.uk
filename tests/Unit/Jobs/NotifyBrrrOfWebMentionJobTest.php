@@ -7,6 +7,7 @@ namespace Tests\Unit\Jobs;
 use App\Jobs\NotifyBrrrOfWebMention;
 use App\Models\WebMention;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -54,6 +55,19 @@ class NotifyBrrrOfWebMentionJobTest extends TestCase
 
             Http::assertSent(fn (Request $request) => $request['title'] === $expectedTitle);
         }
+    }
+
+    #[Test]
+    public function it_throws_when_brrr_rejects_the_notification(): void
+    {
+        config(['services.brrr.webhook_url' => 'https://api.brrr.now/v1/br_usr_test']);
+        Http::fake(['*' => Http::response(status: 404)]);
+
+        $webMention = WebMention::factory()->make();
+
+        $this->expectException(RequestException::class);
+
+        (new NotifyBrrrOfWebMention($webMention))->handle();
     }
 
     #[Test]

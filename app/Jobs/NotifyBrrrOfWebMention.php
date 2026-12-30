@@ -34,7 +34,7 @@ class NotifyBrrrOfWebMention implements ShouldQueue
             return;
         }
 
-        Http::post($webhookUrl, [
+        Http::throw()->post($webhookUrl, [
             'title' => $this->title(),
             'message' => "From {$this->webMention->source}",
             'open_url' => $this->webMention->target,
